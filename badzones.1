@@ -1,0 +1,147 @@
+.\" Man page for badzones
+.\" SPDX-License-Identifier: GPL-2.0-or-later
+.TH BADZONES 1 "January 2026" "badzones 1.0" "User Commands"
+.SH NAME
+badzones \- bad zone checker for zoned block devices (SMR drives)
+.SH SYNOPSIS
+.B badzones
+[\fIOPTIONS\fR] \fIDEVICE\fR
+.SH DESCRIPTION
+.B badzones
+is a utility for detecting bad sectors, bad blocks, and bad zones on
+host-managed SMR (Shingled Magnetic Recording) drives and other zoned
+block devices. It reads through all zones of a device to identify
+hardware faults by performing read tests.
+.PP
+The tool uses the Linux zoned block device API (blkzoned.h) and
+direct I/O (O_DIRECT) for accurate hardware access. It provides
+real-time progress updates and detailed statistics upon completion.
+.PP
+.B badzones
+requires root privileges to access block devices directly.
+.SH OPTIONS
+.TP
+.BR \-s ", " \-\-start " " \fIZONE\fR
+Start checking from the specified zone number. Default is 0.
+.TP
+.BR \-e ", " \-\-end " " \fIZONE\fR
+Stop checking at the specified zone number. Default is the last zone.
+.TP
+.BR \-b ", " \-\-block " " \fISIZE\fR
+Set the read block size in bytes. Default is the zone size.
+Minimum is 4096 bytes, maximum is 268435456 bytes (256 MiB).
+.TP
+.BR \-v ", " \-\-verbose
+Show detailed information for each zone that has errors or is in
+an abnormal state.
+.TP
+.BR \-E ", " \-\-read\-empty
+Also read-test empty sequential zones. By default, empty zones are
+skipped as they contain no data.
+.TP
+.BR \-a ", " \-\-all
+Show information for all zones regardless of their state. This
+option implies \fB\-v\fR.
+.TP
+.BR \-h ", " \-\-help
+Display usage information and exit.
+.SH EXAMPLES
+Check all zones on a device:
+.PP
+.RS
+.nf
+sudo badzones /dev/sda
+.fi
+.RE
+.PP
+Check a specific range of zones (100 to 200):
+.PP
+.RS
+.nf
+sudo badzones \-s 100 \-e 200 /dev/sda
+.fi
+.RE
+.PP
+Verbose output showing each zone:
+.PP
+.RS
+.nf
+sudo badzones \-v /dev/sda
+.fi
+.RE
+.PP
+Show all zone information including empty zones:
+.PP
+.RS
+.nf
+sudo badzones \-a /dev/sda
+.fi
+.RE
+.SH EXIT STATUS
+.TP
+.B 0
+Success \- no errors detected.
+.TP
+.B 1
+Error \- failed to open device, invalid arguments, or other runtime error.
+.TP
+.B 2
+Errors detected \- bad zones or read errors were found.
+.TP
+.B 3
+Interrupted \- check was stopped by user (Ctrl+C).
+.SH SIGNALS
+.TP
+.B SIGINT, SIGTERM
+Gracefully stop the check after completing the current zone. A
+summary of results is displayed before exit.
+.TP
+.B SIGALRM
+Used internally for periodic progress updates.
+.SH ZONE TYPES
+.TP
+.B CONVENTIONAL
+Standard random-write zone. All data is read during testing.
+.TP
+.B SEQ_WRITE_REQ
+Sequential write required zone. Data is read up to the write pointer.
+.TP
+.B SEQ_WRITE_PREF
+Sequential write preferred zone. Similar to SEQ_WRITE_REQ.
+.SH ZONE CONDITIONS
+.TP
+.B NOT_WP
+No write pointer (conventional zone).
+.TP
+.B EMPTY
+Zone contains no data.
+.TP
+.B IMP_OPEN
+Implicitly opened for writing.
+.TP
+.B EXP_OPEN
+Explicitly opened for writing.
+.TP
+.B CLOSED
+Zone has been closed after writing.
+.TP
+.B READONLY
+Zone is read-only (may indicate wear or damage).
+.TP
+.B FULL
+Zone is fully written.
+.TP
+.B OFFLINE
+Zone is offline and inaccessible (bad zone).
+.SH SEE ALSO
+.BR badblocks (8),
+.BR blkzone (8),
+.BR smartctl (8)
+.SH AUTHOR
+PlayerCatboy <me@ralf.ren>
+.SH LICENSE
+This program is licensed under the GNU General Public License v2.0
+or later. See the LICENSE file or <https://www.gnu.org/licenses/gpl-2.0.html>
+for details.
+.SH BUGS
+Report bugs at: https://github.com/playercatboy/badzones/issues
